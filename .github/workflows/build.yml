@@ -2,6 +2,8 @@ name: build
 on:
   push:
   pull_request:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,3 +20,13 @@ jobs:
         with:
           name: roam-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      # A rolling release with the newest debug APK, so it can be downloaded from a phone.
+      - name: Publish latest APK
+        if: github.event_name == 'push' && github.ref_name == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk roam-debug.apk
+          gh release delete dev-latest --cleanup-tag --yes || true
+          gh release create dev-latest roam-debug.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Latest dev build" --notes "Debug build of commit $GITHUB_SHA. Open on your phone and install."
