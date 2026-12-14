@@ -74,7 +74,7 @@ class JPlayerRemote(
     fun disconnect(pauseThere: Boolean = true) {
         val a = _active.value ?: return
         poller?.cancel()
-        if (pauseThere) control(a.id, "pause")
+        if (pauseThere) control(a.id, "stop")
         _active.value = null
         sent = mutableListOf()
         store.savedJPlayer = null
