@@ -98,10 +98,10 @@ class RoamPlayer(
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     var remote: RemoteTarget? = null
+        private set
 
     /** A song that is saved on the phone plays from there. */
     var localFile: ((String) -> java.io.File?)? = null
-        private set
 
     /** When set and it returns true, "play this" is handled by a jam instead (see JamHost). */
     var jamTakes: ((List<Track>) -> Boolean)? = null
