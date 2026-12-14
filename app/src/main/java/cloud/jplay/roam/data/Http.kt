@@ -111,7 +111,7 @@ class Api(val store: Store) {
     /** The same, without a read timeout: for the live channel (Server-Sent Events). */
     val liveClient: OkHttpClient = client.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build()
 
-    private val jsonType = "application/json".toMediaType()
+    @PublishedApi internal val jsonType = "application/json".toMediaType()
 
     val base: String get() = store.serverUrl
 

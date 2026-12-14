@@ -177,11 +177,11 @@ fun Record(thumb: String?, playing: Boolean, size: Dp, modifier: Modifier = Modi
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().rotate(spin.value)) {
             drawCircle(vinyl)
-            var r = size.minDimension / 2 * 0.96f
-            val inner = size.minDimension / 2 * 0.40f
+            var r = this.size.minDimension / 2 * 0.96f
+            val inner = this.size.minDimension / 2 * 0.40f
             while (r > inner) {
                 drawCircle(groove, r, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f))
-                r -= size.minDimension * 0.012f
+                r -= this.size.minDimension * 0.012f
             }
         }
         Box(Modifier.size(size * 0.36f).rotate(spin.value).clip(CircleShape)) {
