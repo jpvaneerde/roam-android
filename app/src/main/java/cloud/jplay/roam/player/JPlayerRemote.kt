@@ -62,7 +62,8 @@ class JPlayerRemote(
     fun connect(p: JPlayerInfo) {
         if (_active.value?.id == p.id) return
         beforeConnect?.invoke()
-        if (_active.value != null) disconnect(pauseThere = false)
+        // Switching from one JPlayer to another: stop the first one, or both keep playing.
+        if (_active.value != null) disconnect(pauseThere = true)
         _active.value = Active(p.id, p.label)
         store.savedJPlayer = p.id + "\n" + p.label
         player.attachRemote(this, p.label, sendNow = player.state.current != null)
