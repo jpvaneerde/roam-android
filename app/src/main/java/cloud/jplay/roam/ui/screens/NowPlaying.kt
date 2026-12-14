@@ -320,8 +320,7 @@ private fun PlayOnSheet(onDismiss: () -> Unit) {
                 IconButton(onClick = { scope.launch { g.jplayer.refresh(fresh = true) } }) { Icon(Icons.Filled.Refresh, "Refresh") }
             }
             MenuItem(Icons.Filled.Speaker, "This phone" + if (active == null && castActive == null) "  ✓" else "") {
-                g.jplayer.disconnect(pauseThere = true)
-                g.cast.stop()
+                Actions.playHere()
                 onDismiss()
             }
             HorizontalDivider(color = palette.line)

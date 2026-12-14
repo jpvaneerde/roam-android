@@ -21,6 +21,17 @@ object Actions {
         if (!g.player.state.shuffle) g.player.toggleShuffle()
     }
 
+    /**
+     * Back to this phone, whatever it was playing on (a JPlayer, a Chromecast, a jam's output).
+     * The remote is detached here as well, not only through the session callbacks, so the screen
+     * can't keep saying "Playing on ..." after a session that ended by itself.
+     */
+    fun playHere() {
+        g.jplayer.disconnect(pauseThere = true)
+        g.cast.stop()
+        if (g.player.remote != null) g.player.detachRemote()
+    }
+
     fun playNext(tracks: List<Track>) = if (g.jam.jam.value != null) g.jam.addToJam(tracks, "next") else g.player.playNext(tracks)
 
     fun addToQueue(tracks: List<Track>) = if (g.jam.jam.value != null) g.jam.addToJam(tracks, "end") else g.player.addToQueue(tracks)

@@ -126,6 +126,8 @@ class CastRemote(
 
     fun stop() {
         ctx?.sessionManager?.endCurrentSession(true)
+        // The session may be gone already (so no "ended" will come): let go of it here too.
+        if (player.remote === this) ended()
     }
 
     // ---------- the session ----------
