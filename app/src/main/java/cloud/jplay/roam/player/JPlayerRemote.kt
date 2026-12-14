@@ -34,6 +34,9 @@ class JPlayerRemote(
     private val _active = MutableStateFlow<Active?>(null)
     val active: StateFlow<Active?> = _active.asStateFlow()
 
+    /** Called before this takes over the output (a cast session ends first). */
+    var beforeConnect: (() -> Unit)? = null
+
     private var sent = mutableListOf<String>()
     private var poller: Job? = null
     private var strayPolls = 0
@@ -58,6 +61,7 @@ class JPlayerRemote(
     /** Start playing the queue on this JPlayer, from where it is. */
     fun connect(p: JPlayerInfo) {
         if (_active.value?.id == p.id) return
+        beforeConnect?.invoke()
         if (_active.value != null) disconnect(pauseThere = false)
         _active.value = Active(p.id, p.label)
         store.savedJPlayer = p.id + "\n" + p.label

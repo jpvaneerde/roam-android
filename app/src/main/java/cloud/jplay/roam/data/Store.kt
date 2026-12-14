@@ -23,4 +23,9 @@ class Store(context: Context) {
     var savedJPlayer: String?
         get() = prefs.getString("jplayer", null)
         set(v) = prefs.edit().putString("jplayer", v).apply()
+
+    /** The last /me answer, so the app can open (and play downloads) without the server. */
+    var meCache: String?
+        get() = prefs.getString("me", null)
+        set(v) = prefs.edit().putString("me", v).apply()
 }

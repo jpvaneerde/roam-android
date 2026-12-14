@@ -61,6 +61,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
 
+    implementation(libs.cast.framework)
+    implementation(libs.androidx.mediarouter)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

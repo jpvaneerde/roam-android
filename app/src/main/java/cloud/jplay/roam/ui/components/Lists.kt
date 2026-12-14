@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AddToQueue
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
@@ -38,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,6 +127,9 @@ fun TrackMenu(track: Track, nav: Nav, onDismiss: () -> Unit, extra: List<Pair<St
     val g = RoamApp.graph
     val inJam = g.live.myJam != null
     val canRadio = g.session.value.site.features.mixes
+    val saved by g.downloads.items.collectAsState()
+    val onPhone = saved.any { it.track.id == track.id }
+    val canDownload = g.session.value.site.streaming.allowDownload || onPhone
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = palette.bg2) {
         Column(Modifier.navigationBarsPadding()) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -140,6 +145,10 @@ fun TrackMenu(track: Track, nav: Nav, onDismiss: () -> Unit, extra: List<Pair<St
             MenuItem(Icons.Filled.SkipNext, if (inJam) "Play next in jam" else "Play next") { onDismiss(); Actions.playNext(listOf(track)) }
             MenuItem(Icons.Filled.AddToQueue, if (inJam) "Add to jam" else "Add to queue") { onDismiss(); Actions.addToQueue(listOf(track)) }
             if (canRadio) MenuItem(Icons.Filled.Radio, "Start radio") { onDismiss(); Actions.trackRadio(track) }
+            if (canDownload) MenuItem(Icons.Filled.Download, if (onPhone) "Remove download" else "Download") {
+                onDismiss()
+                if (onPhone) g.downloads.remove(track.id) else g.downloads.enqueue(listOf(track))
+            }
             track.albumId?.let { id -> MenuItem(Icons.Filled.Album, "Go to album") { onDismiss(); nav.album(id) } }
             track.artistId?.let { id -> MenuItem(Icons.Filled.Person, "Go to artist") { onDismiss(); nav.artist(id) } }
             for ((label, action) in extra) MenuItem(Icons.Filled.QueueMusic, label) { onDismiss(); action() }

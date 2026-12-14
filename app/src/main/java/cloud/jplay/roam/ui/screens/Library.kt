@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Search
@@ -101,6 +102,14 @@ fun AlbumScreen(id: String, nav: Nav) {
                         PrimaryButton("Play", { Actions.play(tracks) }, icon = Icons.Filled.PlayArrow)
                         SoftButton("Shuffle", { Actions.shuffle(tracks) }, icon = Icons.Filled.Shuffle)
                         if (s.site.features.mixes) SoftButton("Radio", { Actions.albumRadio(a) }, icon = Icons.Filled.Radio)
+                    }
+                    if (s.site.streaming.allowDownload || tracks.any { g.downloads.has(it.id) }) {
+                        val saved by g.downloads.items.collectAsState()
+                        val allSaved = tracks.isNotEmpty() && tracks.all { t -> saved.any { it.track.id == t.id } }
+                        Row(Modifier.padding(top = 8.dp)) {
+                            if (allSaved) SoftButton("Remove download", { tracks.forEach { g.downloads.remove(it.id) } }, icon = Icons.Filled.Download)
+                            else SoftButton("Download", { g.downloads.enqueue(tracks) }, icon = Icons.Filled.Download)
+                        }
                     }
                     if (!a.summary.isNullOrBlank()) Text(a.summary, color = palette.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp), maxLines = 6, overflow = TextOverflow.Ellipsis)
                 }

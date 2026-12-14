@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.AddToQueue
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Lyrics
@@ -54,6 +55,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -186,7 +188,7 @@ fun NowPlayingScreen(nav: Nav, onClose: () -> Unit) {
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 if (s.site.features.lyrics) IconButton(onClick = { showLyrics = !showLyrics }) { Icon(Icons.Filled.Lyrics, "Lyrics", tint = if (showLyrics) palette.accent2 else palette.muted) }
-                if (s.site.jplayer.on && (s.site.jplayer.who == "everyone" || s.user?.isAdmin == true)) {
+                if (s.site.features.cast || (s.site.jplayer.on && (s.site.jplayer.who == "everyone" || s.user?.isAdmin == true))) {
                     IconButton(onClick = { showPlayOn = true }) { Icon(Icons.Filled.Speaker, "Play on", tint = if (ui.remoteName != null) palette.accent2 else palette.muted) }
                 }
                 IconButton(onClick = { showSleep = true }) {
@@ -301,20 +303,30 @@ private fun PlayOnSheet(onDismiss: () -> Unit) {
     val active by g.jplayer.active.collectAsState()
     val error by g.jplayer.error.collectAsState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { g.jplayer.refresh(fresh = true) }
+    val castOn = g.session.value.site.features.cast
+    val jpOn = g.session.value.site.jplayer.on && (g.session.value.site.jplayer.who == "everyone" || g.session.value.user?.isAdmin == true)
+    val castSupported by g.cast.supported.collectAsState()
+    val castDevices by g.cast.devices.collectAsState()
+    val castActive by g.cast.active.collectAsState()
+    LaunchedEffect(Unit) { if (jpOn) g.jplayer.refresh(fresh = true) }
+    DisposableEffect(castOn) {
+        if (castOn) g.cast.startDiscovery()
+        onDispose { if (castOn) g.cast.stopDiscovery() }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = palette.bg2) {
-        Column(Modifier.navigationBarsPadding()) {
+        Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState())) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Play on", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 IconButton(onClick = { scope.launch { g.jplayer.refresh(fresh = true) } }) { Icon(Icons.Filled.Refresh, "Refresh") }
             }
-            MenuItem(Icons.Filled.Speaker, "This phone" + if (active == null) "  ✓" else "") {
+            MenuItem(Icons.Filled.Speaker, "This phone" + if (active == null && castActive == null) "  ✓" else "") {
                 g.jplayer.disconnect(pauseThere = true)
+                g.cast.stop()
                 onDismiss()
             }
             HorizontalDivider(color = palette.line)
             error?.let { Text(it, color = palette.danger, modifier = Modifier.padding(20.dp)) }
-            for (p in players) {
+            for (p in if (jpOn) players else emptyList()) {
                 MenuItem(Icons.Filled.Speaker, buildString {
                     append(p.label)
                     if (!p.online) append(" (offline)")
@@ -327,7 +339,16 @@ private fun PlayOnSheet(onDismiss: () -> Unit) {
                     }
                 }
             }
-            if (players.isEmpty() && error == null) Text("No JPlayers found.", color = palette.muted, modifier = Modifier.padding(20.dp))
+            if (jpOn && players.isEmpty() && error == null) Text("No JPlayers found.", color = palette.muted, modifier = Modifier.padding(20.dp))
+            if (castOn && castSupported) {
+                HorizontalDivider(color = palette.line)
+                Text("Cast", color = palette.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                for (d in castDevices) MenuItem(Icons.Filled.Cast, d.name + if (castActive != null && castActive == d.name) "  ✓" else "") {
+                    g.cast.connect(d)
+                    onDismiss()
+                }
+                if (castDevices.isEmpty()) Text("Looking for Chromecasts and Google speakers on your Wi-Fi…", color = palette.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            }
             Spacer(Modifier.height(12.dp))
         }
     }

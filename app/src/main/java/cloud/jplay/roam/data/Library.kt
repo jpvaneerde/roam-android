@@ -36,6 +36,14 @@ class LibraryApi(private val api: Api, private val session: Session) {
     suspend fun lyrics(trackId: String): Lyrics? = api.get<LyricsResponse>("/lyrics/$trackId").lyrics
     suspend fun playInfo(trackId: String, quality: String): PlayInfo = api.get("/play/$trackId" + qs("q" to quality))
 
+    /** Signed, full links for a cast device (it has no login cookie). */
+    suspend fun playBatch(ids: List<String>, thumbs: List<String>): List<BatchItem> =
+        api.post<BatchResponse>("/play/batch", buildJsonObject {
+            put("ids", kotlinx.serialization.json.JsonArray(ids.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            put("thumbs", kotlinx.serialization.json.JsonArray(thumbs.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            put("q", "cast")
+        }).items
+
     suspend fun reportPlay(track: Track) {
         api.fire("POST", "/plays", buildJsonObject { put("trackId", track.id); put("albumId", track.albumId) })
     }

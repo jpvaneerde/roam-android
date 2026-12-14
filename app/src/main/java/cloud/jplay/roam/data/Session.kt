@@ -59,7 +59,9 @@ class Session(private val api: Api, private val store: Store) {
 
     suspend fun refresh() {
         try {
-            val me = api.get<MeResponse>("/me")
+            val text = api.raw("GET", "/me")
+            val me = AppJson.decodeFromString(MeResponse.serializer(), text)
+            store.meCache = text
             val libs = runCatching { api.get<LibrariesResponse>("/libraries").libraries }.getOrDefault(emptyList())
             _state.update {
                 it.copy(
@@ -73,8 +75,15 @@ class Session(private val api: Api, private val store: Store) {
                 val info = runCatching { api.get<AuthInfo>("/auth/info") }.getOrNull()
                 _state.update { it.copy(phase = Phase.LoggedOut, user = null, site = info?.site ?: it.site, providers = info?.providers ?: emptyList(), error = null) }
             } else if (e.status == 0) {
-                // Offline: stay where we are, say why.
-                _state.update { it.copy(phase = if (it.user != null) Phase.LoggedIn else Phase.LoggedOut, error = e.message) }
+                // Offline: use what we knew last time (downloads still play), say why.
+                val cached = if (value.user == null) runCatching { AppJson.decodeFromString(MeResponse.serializer(), store.meCache.orEmpty()) }.getOrNull() else null
+                _state.update {
+                    if (cached != null) it.copy(
+                        phase = Phase.LoggedIn, user = cached.user, site = cached.site, providers = cached.providers,
+                        identities = cached.identities, error = e.message,
+                    )
+                    else it.copy(phase = if (it.user != null) Phase.LoggedIn else Phase.LoggedOut, error = e.message)
+                }
             } else {
                 _state.update { it.copy(phase = Phase.LoggedOut, error = e.message) }
             }
@@ -100,11 +109,13 @@ class Session(private val api: Api, private val store: Store) {
     suspend fun logout() {
         runCatching { api.fire("POST", "/auth/logout") }
         api.jar.clear()
+        store.meCache = null
         _state.update { SessionState(phase = Phase.LoggedOut, site = it.site, providers = it.providers) }
     }
 
     fun forgetServer() {
         api.jar.clear()
+        store.meCache = null
         store.serverUrl = ""
         _state.value = SessionState(phase = Phase.NeedsServer)
     }

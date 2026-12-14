@@ -98,6 +98,9 @@ class RoamPlayer(
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     var remote: RemoteTarget? = null
+
+    /** A song that is saved on the phone plays from there. */
+    var localFile: ((String) -> java.io.File?)? = null
         private set
 
     /** When set and it returns true, "play this" is handled by a jam instead (see JamHost). */
@@ -199,7 +202,7 @@ class RoamPlayer(
             .build()
         return MediaItem.Builder()
             .setMediaId(t.id)
-            .setUri(api.streamUrl(t.id, quality(), offsetSec))
+            .setUri(localFile?.invoke(t.id)?.takeIf { offsetSec == 0 }?.let { android.net.Uri.fromFile(it).toString() } ?: api.streamUrl(t.id, quality(), offsetSec))
             .setMediaMetadata(meta)
             .build()
     }
@@ -207,6 +210,10 @@ class RoamPlayer(
     /** Does the server convert this song (then seeking means asking for it again from a time)? */
     private fun checkMode(t: Track) {
         if (transcoded.containsKey(t.id)) return
+        if (localFile?.invoke(t.id) != null) {
+            transcoded[t.id] = false
+            return
+        }
         scope.launch {
             runCatching { library.playInfo(t.id, quality()) }.onSuccess { transcoded[t.id] = it.mode == "transcode" }
         }

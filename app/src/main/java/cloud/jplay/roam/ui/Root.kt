@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -83,6 +84,7 @@ import cloud.jplay.roam.ui.screens.AdminScreen
 import cloud.jplay.roam.ui.screens.AlbumScreen
 import cloud.jplay.roam.ui.screens.ArtistScreen
 import cloud.jplay.roam.ui.screens.BrowseScreen
+import cloud.jplay.roam.ui.screens.DownloadsScreen
 import cloud.jplay.roam.ui.screens.GenresScreen
 import cloud.jplay.roam.ui.screens.HomeScreen
 import cloud.jplay.roam.ui.screens.JamScreen
@@ -182,6 +184,7 @@ fun MainScaffold() {
                                 if (s.site.features.browseSongs) MenuEntry("Songs", Icons.Filled.MusicNote) { menu = false; nav.navigate("browse/songs") }
                                 if (s.site.features.genres) MenuEntry("Genres & more", Icons.Filled.LibraryMusic) { menu = false; nav.navigate("genres") }
                                 if (s.site.social.enabled) MenuEntry("Jam", Icons.Filled.Group) { menu = false; nav.navigate("jam") }
+                                MenuEntry("Downloads", Icons.Filled.Download) { menu = false; nav.navigate("downloads") }
                                 MenuEntry("Settings", Icons.Filled.Settings) { menu = false; nav.navigate("settings") }
                                 if (s.user?.isAdmin == true || s.user?.canInvite == true) MenuEntry("Admin & invites", Icons.Filled.AdminPanelSettings) { menu = false; nav.navigate("admin") }
                                 MenuEntry("Log out", Icons.Filled.Logout) { menu = false; scope.launch { g.session.logout() } }
@@ -245,6 +248,7 @@ fun MainScaffold() {
                         navArgument("preset") { type = NavType.StringType; defaultValue = "" },
                     ),
                 ) { e -> MixBuilderScreen(e.arguments?.getString("mix").orEmpty(), e.arguments?.getString("preset").orEmpty(), navApi) { nav.popBackStack() } }
+                composable("downloads") { DownloadsScreen(navApi) }
                 composable("jam") { JamScreen(navApi) }
                 composable("settings") { SettingsScreen() }
                 composable("admin") { AdminScreen() }

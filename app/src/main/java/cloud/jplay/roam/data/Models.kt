@@ -442,3 +442,17 @@ data class BrowseQuery(
     val dir: String? = null,
     val params: Map<String, String> = emptyMap(),
 )
+
+// ---------- casting ----------
+
+@Serializable
+data class BatchItem(
+    val id: String,
+    val url: String,
+    val contentType: String = "audio/mpeg",
+    val mode: String = "direct",
+    val art: String? = null,
+)
+
+@Serializable
+data class BatchResponse(val items: List<BatchItem> = emptyList())
