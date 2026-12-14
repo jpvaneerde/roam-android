@@ -190,7 +190,7 @@ class RoamPlayer(
         return (if (onMobileData() && p.mobileQuality.isNotEmpty()) p.mobileQuality else p.quality)
     }
 
-    private fun mediaItem(t: Track, offsetSec: Int = 0): MediaItem {
+    fun mediaItem(t: Track, offsetSec: Int = 0): MediaItem {
         val meta = MediaMetadata.Builder()
             .setTitle(t.title)
             .setArtist(t.artist)
